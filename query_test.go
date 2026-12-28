@@ -117,3 +117,21 @@ func (s *QuerySuite) assertSql(sql string) {
 	s.Nil(err)
 	s.Equal(sql, result)
 }
+
+func (s *QuerySuite) TestPaginationInGeneratedSQL() {
+	s.q.Select(f("foo"))
+	s.q.Where(Eq(f("foo"), 5))
+	const base = "SELECT __model.foo FROM model __model WHERE __model.foo = $1"
+	s.q.Limit(2)
+	s.q.Offset(30)
+	sql, args, err := s.q.ToSql()
+	s.NoError(err)
+	s.Equal(base+" LIMIT 2 OFFSET 30", sql)
+	s.Equal([]interface{}{5}, args)
+	s.Equal(sql, s.q.String())
+
+	s.q.Limit(0)
+	s.Equal(base+" OFFSET 30", s.q.String())
+	s.q.Offset(0)
+	s.Equal(base, s.q.String())
+}
