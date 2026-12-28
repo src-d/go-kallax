@@ -391,15 +391,7 @@ func (s *Store) Find(q Query) (ResultSet, error) {
 		return NewBatchingResultSet(newBatchQueryRunner(q.Schema(), s.runner, q)), nil
 	}
 
-	columns, builder := q.compile()
-	if offset := q.GetOffset(); offset > 0 {
-		builder = builder.Offset(offset)
-	}
-
-	if limit := q.GetLimit(); limit > 0 {
-		builder = builder.Limit(limit)
-	}
-
+	columns, builder := compileSelect(q)
 	rows, err := builder.RunWith(s.runner).Query()
 	if err != nil {
 		return nil, err
